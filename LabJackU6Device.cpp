@@ -39,10 +39,11 @@ static const unsigned char ljPortDir[3] = {  // 0 input, 1 output, perform bit m
      | (0x00 << LJU6_LEVER1_FIO)
      //| (0x01 << LJU6_LED1_FIO)
      | (0x01 << LJU6_LED2_FIO)),
-        0xff,
+    (  (0x01 << (LJU6_REWARD_EIO - LJU6_EIO_OFFSET))
+     | (0x01 << (LJU6_LEVER1SOLENOID_EIO - LJU6_EIO_OFFSET)) ),
     (  (0x01 << (LJU6_LASERTRIGGER_CIO - LJU6_CIO_OFFSET))
      | (0x01 << (LJU6_LEVER1SOLENOID_CIO - LJU6_CIO_OFFSET))
-     | (0x01 << (LJU6_STROBE_CIO - LJU6_CIO_OFFSET))
+     //| (0x01 << (LJU6_STROBE_CIO - LJU6_CIO_OFFSET))
      | (0x00 << (LJU6_QTRIGGER_CIO - LJU6_CIO_OFFSET)) )
 };
 
@@ -319,7 +320,8 @@ void LabJackU6Device::pulseDOHigh(int pulseLengthUS) {
         mprintf("LabJackU6Device: setting pulse high %d ms (%lld)", pulseLengthUS / 1000, clock->getCurrentTimeUS());
     }
     MWTime t1 = clock->getCurrentTimeUS();  // to check elapsed time below
-    if (ljU6WriteDO(ljHandle, LJU6_REWARD_FIO, 1) == false) {
+    if (ljU6WriteDO(ljHandle, LJU6_REWARD_FIO, 1) == false ||
+        ljU6WriteDO(ljHandle, LJU6_REWARD_EIO, 1) == false) {
         merror(M_IODEVICE_MESSAGE_DOMAIN, "bug: writing digital output high; device likely to not work from here on");
         return;
     }
@@ -371,7 +373,8 @@ void LabJackU6Device::pulseDOLow() {
     if (VERBOSE_IO_DEVICE >= 2) {
         mprintf("LabJackU6Device: pulseDOLow at %lld us (pulse %lld us long)", current, current - highTimeUS);
     }
-    if (ljU6WriteDO(ljHandle, LJU6_REWARD_FIO, 0) == false) {
+    if (ljU6WriteDO(ljHandle, LJU6_REWARD_FIO, 0) == false ||
+        ljU6WriteDO(ljHandle, LJU6_REWARD_EIO, 0) == false) {
         merror(M_IODEVICE_MESSAGE_DOMAIN, "bug: writing digital output low; device likely to not work from here on");
     }
     // set juice variable low
@@ -541,7 +544,8 @@ void LabJackU6Device::leverSolenoidDO(bool state) {
     
     boost::mutex::scoped_lock lock(ljU6DriverLock);
     
-    if (ljU6WriteDO(ljHandle, LJU6_LEVER1SOLENOID_CIO, state) != true) {
+    if (ljU6WriteDO(ljHandle, LJU6_LEVER1SOLENOID_CIO, state) != true ||
+        ljU6WriteDO(ljHandle, LJU6_LEVER1SOLENOID_EIO, state) != true) {
         merror(M_IODEVICE_MESSAGE_DOMAIN, "bug: writing lever 1 solenoid state; device likely to be broken (state %d)", state);
     }
 }
@@ -791,11 +795,13 @@ bool LabJackU6Device::initialize() {
     
     // set output ports to desired state here
     
-    if (!ljU6WriteDO(ljHandle, LJU6_LEVER1SOLENOID_CIO, 0) == 1)
+    if (!ljU6WriteDO(ljHandle, LJU6_LEVER1SOLENOID_CIO, 0) == 1 ||
+        !ljU6WriteDO(ljHandle, LJU6_LEVER1SOLENOID_EIO, 0) == 1)
         return false; // merror is done in ljU6WriteDO
     this->lever1Solenoid->setValue(Datum(M_BOOLEAN, 0));
     
-    if (!ljU6WriteDO(ljHandle, LJU6_REWARD_FIO, 0) == 1)
+    if (!ljU6WriteDO(ljHandle, LJU6_REWARD_FIO, 0) == 1 ||
+        !ljU6WriteDO(ljHandle, LJU6_REWARD_EIO, 0) == 1)
         return false; // merror is done in ljU6WriteDO
     this->pulseOn->setValue(Datum(M_INTEGER, 0));
     this->pulseDuration->setValue(Datum(M_INTEGER, 0));
@@ -808,9 +814,9 @@ bool LabJackU6Device::initialize() {
         return false; // merror is done in ljU6WriteDO
     this->laserTrigger->setValue(Datum(M_BOOLEAN, 0));
     
-    if (!ljU6WriteDO(ljHandle, LJU6_STROBE_CIO, 0) == 1)
-        return false; // merror is done in ljU6WriteDO
-    this->strobedDigitalWord->setValue(Datum(M_INTEGER, 0));
+    //if (!ljU6WriteDO(ljHandle, LJU6_STROBE_CIO, 0) == 1)
+    //    return false; // merror is done in ljU6WriteDO
+    //this->strobedDigitalWord->setValue(Datum(M_INTEGER, 0));
     
     if (!ljU6WriteDO(ljHandle, LJU6_LED1_FIO, 0) == 1)
         return false; // merror is done in ljU6WriteDO
@@ -1032,9 +1038,9 @@ void LabJackU6Device::variableSetup() {
     //doLED2->addNotification(notif3b);
 
     // strobedDigitalWord
-    shared_ptr<Variable> doSDW = this->strobedDigitalWord;
-    shared_ptr<VariableNotification> notif4(new LabJackU6DeviceSDWNotification(weak_self_ref));
-    doSDW->addNotification(notif4);
+    //shared_ptr<Variable> doSDW = this->strobedDigitalWord;
+    //shared_ptr<VariableNotification> notif4(new LabJackU6DeviceSDWNotification(weak_self_ref));
+    //doSDW->addNotification(notif4);
     
     //laser duration
     shared_ptr<Variable> doLaserDuration = this->laserDuration;

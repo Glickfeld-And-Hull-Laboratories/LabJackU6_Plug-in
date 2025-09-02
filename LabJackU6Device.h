@@ -43,6 +43,11 @@
 #define LJU6_LED2_FIO           3
 #define LJU6_TCPIN_OFFSET       4 // Timer offset pin
 
+#define LJU6_EIO_OFFSET         8
+
+#define LJU6_REWARD_EIO         8 // Duplicates LJU6_REWARD_FIO
+#define LJU6_LEVER1SOLENOID_EIO 9 // Duplicates LJU6_LEVER1SOLENOID_CIO
+
 #define LJU6_CIO_OFFSET         16
 
 #define LJU6_LEVER1SOLENOID_CIO 16
